@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#06050b">
+<title>Wrapped 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Unbounded:wght@800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#06050b;color:#fff;font-family:"Space Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{display:grid;place-items:center;padding:24px;overflow:hidden;
+  background:radial-gradient(40% 35% at 25% 25%,#7b5cff 0,transparent 70%),radial-gradient(35% 35% at 80% 35%,#ff4fa3 0,transparent 70%),radial-gradient(45% 35% at 50% 90%,#3dd6ff 0,transparent 70%),#06050b}
+main{width:min(380px,100%);text-align:center}
+svg{width:34px;height:30px}
+.k{margin-top:22px;font-weight:700;font-size:12px;letter-spacing:.16em;text-transform:uppercase;opacity:.8}
+h1{font:900 clamp(44px,15vw,64px)/.9 "Unbounded",system-ui,sans-serif;letter-spacing:-.02em;margin-top:10px;
+  background:linear-gradient(178deg,#fff 0%,#e6ebf7 26%,#737c97 46%,#fbfcff 52%,#a9b1c7 70%,#fff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+p{margin-top:14px;opacity:.8;font-size:15px;line-height:1.4}
+form{margin-top:26px;display:flex;flex-direction:column;gap:10px}
+input{font:600 16px "Space Grotesk",sans-serif;color:#fff;text-align:center;padding:15px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.28);
+  background:rgba(255,255,255,.1);outline:none}
+input:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+button{font:800 15px "Unbounded",sans-serif;color:#06050b;border:0;border-radius:999px;padding:15px;cursor:pointer;
+  background:linear-gradient(178deg,#fff 0%,#e6ebf7 30%,#9aa3bd 50%,#fbfcff 56%,#cfd5e6 100%)}
+button:disabled{opacity:.6;cursor:default}
+.msg{min-height:20px;margin-top:6px;font-size:14px;color:#ffd0dd}
+.load{font-size:12px;opacity:.55;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 374.83 330.55" aria-hidden="true"><path fill="#fff" d="M179.55,0l127,263.52V48.93a101.64,101.64,0,0,0-3.51-28A61.41,61.41,0,0,0,292.8,0h82a63.23,63.23,0,0,0-10.16,20.46Q361,32.46,361,48.91V330.55H201.33L68.24,61.46V281.62a102,102,0,0,0,3.51,27.86A61,61,0,0,0,82,330.55H0a64.62,64.62,0,0,0,10.28-20.83q3.51-11.87,3.51-28.09V48.91a101,101,0,0,0-3.51-27.6A64,64,0,0,0,0,0Z"/></svg>
+  <div class="k">The Neman Group</div>
+  <h1>Wrapped 2026</h1>
+  <p id="intro">For family. Type the password to open it. Turn your sound on.</p>
+  <form id="f">
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" autofocus>
+    <button id="go" type="submit">Open</button>
+    <div class="msg" id="msg" role="alert"></div>
+  </form>
+  <div class="load" id="load">Getting it ready…</div>
+</main>
+<script>
+{
+const CUTOFF = new Date("2026-12-21T07:59:59Z");
+const $ = id => document.getElementById(id);
+if (Date.now() > CUTOFF) {
+  $("intro").textContent = "This link has expired. Thanks for watching!";
+  $("f").remove(); $("load").remove();
+} else {
+  // download the (encrypted) deck in the background while they type
+  let got = 0;
+  const deck = fetch("deck.enc").then(async r => {
+    const total = +r.headers.get("content-length") || 0, reader = r.body.getReader(), parts = [];
+    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length;
+      $("load").textContent = total ? `Getting it ready… ${Math.round(got / total * 100)}%` : `Getting it ready… ${(got / 1048576).toFixed(1)} MB`; }
+    $("load").textContent = "Ready.";
+    return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+  });
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  $("f").addEventListener("submit", async e => {
+    e.preventDefault();
+    const pw = $("pw").value.trim().toLowerCase();
+    if (!pw) return;
+    $("go").disabled = true; $("go").textContent = "Opening…"; $("msg").textContent = "";
+    try {
+      const d = await deck;
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(d.salt), iterations: d.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      const html = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(d.iv) }, key, b64(d.ct)));
+      document.open(); document.write(html); document.close();
+    } catch (err) {
+      $("go").disabled = false; $("go").textContent = "Open";
+      $("msg").textContent = err && err.name === "OperationError" ? "That's not the password. Try again." : "Couldn't load it. Check your connection and try again.";
+    }
+  });
+}
+}
+</script>
+</body>
+</html>
