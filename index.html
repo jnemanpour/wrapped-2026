@@ -36,7 +36,7 @@ button:disabled{opacity:.6;cursor:default}
   <svg viewBox="0 0 374.83 330.55" aria-hidden="true"><path fill="#fff" d="M179.55,0l127,263.52V48.93a101.64,101.64,0,0,0-3.51-28A61.41,61.41,0,0,0,292.8,0h82a63.23,63.23,0,0,0-10.16,20.46Q361,32.46,361,48.91V330.55H201.33L68.24,61.46V281.62a102,102,0,0,0,3.51,27.86A61,61,0,0,0,82,330.55H0a64.62,64.62,0,0,0,10.28-20.83q3.51-11.87,3.51-28.09V48.91a101,101,0,0,0-3.51-27.6A64,64,0,0,0,0,0Z"/></svg>
   <div class="k">The Neman Group</div>
   <h1>Wrapped 2026</h1>
-  <p id="intro">For family. Type the password to open it. Turn your sound on.</p>
+  <p id="intro">For family. Type the password to open it. Sound on — the music starts by itself.</p>
   <form id="f">
     <input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" autofocus>
     <button id="go" type="submit">Open</button>
@@ -54,7 +54,7 @@ if (Date.now() > CUTOFF) {
 } else {
   // download the (encrypted) deck in the background while they type
   let got = 0;
-  const deck = fetch("deck.enc?v=mxsbldwb",{cache:"no-store"}).then(async r => {
+  const deck = fetch("deck.enc?v=mxsl64dp",{cache:"no-store"}).then(async r => {
     const total = +r.headers.get("content-length") || 0, reader = r.body.getReader(), parts = [];
     for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length;
       $("load").textContent = `Getting it ready… ${(got / 1048576).toFixed(1)} of 4.3 MB`; }
@@ -66,6 +66,14 @@ if (Date.now() > CUTOFF) {
     e.preventDefault();
     const pw = $("pw").value.trim().toLowerCase();
     if (!pw) return;
+    // unlock sound now, inside the press, so the music can start by itself once the deck opens
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ac = window.__wrappedCtx || (window.__wrappedCtx = new AC());
+      const src = ac.createBufferSource(); src.buffer = ac.createBuffer(1, 1, 22050); src.connect(ac.destination); src.start(0);
+      ac.resume();
+    } catch (_) {}
     $("go").disabled = true; $("go").textContent = "Opening…"; $("msg").textContent = "";
     try {
       const d = await deck;
